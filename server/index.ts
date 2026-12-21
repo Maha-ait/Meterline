@@ -17,6 +17,8 @@ const port = z.coerce
   .int()
   .positive()
   .parse(env.PORT || 3000);
+if (env.NODE_ENV === "production" && !env.PUBLIC_URL)
+  throw Error("Set PUBLIC_URL");
 const origin = new URL(env.PUBLIC_URL || "http://localhost:" + port);
 if (
   !env.DATABASE_URL ||
@@ -178,12 +180,20 @@ app.get("/preview/:id.png", throttle("preview", 240), async (req, res) => {
   const figure = money(snap.savings * 12);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#101014"/><g font-family="sans-serif" fill="#f5f5f7"><path fill="#b9a4f0" d="M80 110l8-20h18l-8 20zm25 0 13-34h18l-13 34zm25 0 19-50h18l-19 50z"/><text x="190" y="108" font-size="52" font-weight="bold">Meterline</text><text x="76" y="270" font-size="46">Potential annual savings</text><text x="70" y="408" fill="#b9a4f0" font-size="${Math.min(120, Math.floor(1550 / figure.length))}" font-weight="bold">${figure}</text><text x="78" y="540" font-size="36">LLM cost report · ${snap.rows.length} workload(s)</text></g></svg>`;
   const fontFamily = process.platform === "win32" ? "Arial" : "DejaVu Sans";
+  const fontFiles = ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"]
+    .map((file) => "/usr/share/fonts/truetype/dejavu/" + file)
+    .filter((file) => existsSync(file));
   res
     .type("png")
     .set("Cache-Control", "public, max-age=86400")
     .send(
       new Resvg(svg, {
-        font: { defaultFontFamily: fontFamily, sansSerifFamily: fontFamily },
+        font: {
+          fontFiles,
+          loadSystemFonts: fontFiles.length === 0,
+          defaultFontFamily: fontFamily,
+          sansSerifFamily: fontFamily,
+        },
       })
         .render()
         .asPng(),
@@ -214,14 +224,12 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   if (res.headersSent) return _next(err);
   const status = [400, 413, 415].includes(err.status) ? err.status : 503;
   console.error("Request failed", status, err.code || err.name);
-  res
-    .status(status)
-    .json({
-      error:
-        status === 503
-          ? "Service temporarily unavailable. Please retry."
-          : "Invalid request.",
-    });
+  res.status(status).json({
+    error:
+      status === 503
+        ? "Service temporarily unavailable. Please retry."
+        : "Invalid request.",
+  });
 };
 app.use(errors);
 await migrate();

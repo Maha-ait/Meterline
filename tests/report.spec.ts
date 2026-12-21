@@ -38,6 +38,23 @@ test("calculator, retention, public report, preview and contact privacy", async 
   const png = await request.get("/preview/" + id + ".png");
   expect(png.headers()["content-type"]).toContain("image/png");
   expect((await png.body()).length).toBeGreaterThan(10000);
+  // A valid PNG can still be missing text if the runtime lacks fonts.
+  const ink = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = document.querySelector<HTMLMetaElement>(
+      'meta[property="og:image"]',
+    )!.content;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 630;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    return ctx
+      .getImageData(70, 300, 1060, 115)
+      .data.filter((v, i) => i % 4 === 2 && v > 180).length;
+  });
+  expect(ink).toBeGreaterThan(1000);
   await page.locator('input[name="email"]').fill("local@example.org");
   await page.getByText("Company details (optional)").click();
   await page.locator('input[name="company"]').fill("Test Private Co");

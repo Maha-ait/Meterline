@@ -244,6 +244,7 @@ export function Calculator() {
                 Leave out personal or confidential information.
               </p>
               <textarea
+                name="description"
                 aria-label="Description"
                 maxLength={2000}
                 placeholder="We use GPT-6.2 Sol for 40,000 support chats per month with a long system prompt…"

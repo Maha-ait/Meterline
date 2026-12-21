@@ -132,7 +132,7 @@ function App() {
       <header>
         <div className="wrap row">
           <a href="/" className="brand">
-            <img src="/mark.svg" alt="" />
+            <img src="/mark.svg" width="36" height="28" alt="" />
             Meterline
           </a>
           <nav>

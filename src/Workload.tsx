@@ -97,8 +97,9 @@ export function Workload({
       <label>
         <Caption name={name} hint={hint} />
         <span className="select">
-          {host && <img src={icons[provider]} alt="" />}
+          {host && <img src={icons[provider]} width="22" height="22" alt="" />}
           <select
+            name={key + "-" + index}
             aria-label={name}
             value={host ? provider : line[key]}
             onChange={(e) =>
@@ -166,6 +167,7 @@ export function Workload({
             <label key={k}>
               <Caption name={name} hint={hint} />
               <input
+                name={k + "-" + index}
                 aria-label={name}
                 inputMode="numeric"
                 value={line[k] ? line[k].toLocaleString("en-US") : ""}
@@ -209,6 +211,7 @@ export function Workload({
               value={line[k] + "%"}
             />
             <input
+              name={k + "-" + index}
               type="range"
               aria-label={ranges[k][0]}
               aria-valuetext={line[k] + "%"}

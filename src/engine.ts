@@ -7,6 +7,8 @@ import {
   tasks,
   type Model,
 } from "./catalog.ts";
+// Avoid probing dynamic code generation in browsers enforcing a strict script CSP.
+z.config({ jitless: true });
 export const lineSchema = z.strictObject({
   model: z.enum(catalog.map((m) => m.name)),
   requests: z.int().min(1).max(1_000_000_000),
