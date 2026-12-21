@@ -228,6 +228,11 @@ export function Calculator() {
     }
   }
   const [text, describe] = useState("");
+  const reviewNote = (note: string) =>
+    /\bnightly\b/i.test(text)
+      ? note +
+        " Check the nightly job’s volume. Enter the total for a month, multiplying a per-night count by 30."
+      : note;
   const [busy, wait] = useState(false);
   const [message, show] = useState("");
   const [error, fail] = useState("");
@@ -273,14 +278,18 @@ export function Calculator() {
       if (request !== pendingRequest.current) return;
       replace(
         result.lines,
-        result.source ? "Extracted with " + result.source + "." : "",
+        reviewNote(
+          result.source ? "Extracted with " + result.source + "." : "",
+        ),
       );
     } catch (e) {
       if (request !== pendingRequest.current) return;
       replace(
         quickParse(text),
-        (e as Error).message +
-          " A basic text parser filled the fields. Check them manually.",
+        reviewNote(
+          (e as Error).message +
+            " A basic text parser filled the fields. Check them manually.",
+        ),
       );
     } finally {
       if (request === pendingRequest.current) {
@@ -433,7 +442,9 @@ export function Calculator() {
                     wait(false);
                     replace(
                       quickParse(text),
-                      "Basic parser used. Check all values manually.",
+                      reviewNote(
+                        "Basic parser used. Check all values manually.",
+                      ),
                     );
                   }}
                 >

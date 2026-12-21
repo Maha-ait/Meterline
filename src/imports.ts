@@ -1,4 +1,4 @@
-import { catalog, tasks } from "./catalog.ts";
+import { catalog, tasks, qualities } from "./catalog.ts";
 import { example, workloads, type Line } from "./engine.ts";
 const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, "");
 const match = (name: string) =>
@@ -89,8 +89,13 @@ export async function importUsage(file: File) {
   return csvLines(parsed.data);
 }
 export function quickParse(input: string) {
+  return workloadHints(input).map(({ draft }) => draft);
+}
+export function workloadHints(input: string) {
   const parts = input
-    .split(/\n|;|\band (?:a |another )?(?=(?:nightly|daily|weekly|we|\d))/i)
+    .split(
+      /\n|;|\band (?:a |another )?(?=(?:nightly|daily|weekly|we\b|\d[\d,.]*[km]?\s+(?:monthly |daily )?(?:chats|requests|tickets|calls|messages)))/i,
+    )
     .filter((s) => s.trim());
   return parts.slice(0, 10).map((text) => {
     const model =
@@ -106,7 +111,14 @@ export function quickParse(input: string) {
       /rag|q&a|retriev/i,
       /agent|multi.step/i,
     ].findIndex((r) => r.test(text));
-    const inferred: (keyof Line)[] = ["quality"];
+    const quality = /frontier/i.test(text)
+      ? qualities[2]
+      : /cheapest|economy/i.test(text)
+        ? qualities[0]
+        : /balanced|good enough/i.test(text)
+          ? qualities[1]
+          : undefined;
+    const inferred: (keyof Line)[] = quality ? [] : ["quality"];
     if (!model || !norm(text).includes(norm(model.name)))
       inferred.push("model");
     if (job === -1) inferred.push("task");
@@ -127,16 +139,29 @@ export function quickParse(input: string) {
     }
     let requests = field(
       "requests",
-      /(\d+(?:\.\d+)?)\s*([km])?\s*(?:monthly |daily )?(?:requests?|calls?|chats?|tickets?|messages?|per month|\/mo)/i,
+      /(\d+(?:\.\d+)?)\s*([km])?\s*(?:monthly |daily |weekly )?(?:support |API |customer )?(?:requests?|calls?|chats?|tickets?|messages?|per month|\/mo)/i,
       1000,
     );
-    if (/per day|daily|\/day/i.test(text)) {
-      requests *= 30;
+    const hasCount = !inferred.includes("requests");
+    const monthly = /per month|monthly|\/mo|a month/i.test(text);
+    if (
+      !monthly &&
+      /per day|daily|\/day|per night|each night|every night|weekly|per week|\/week|nightly/i.test(
+        text,
+      )
+    ) {
+      if (
+        hasCount &&
+        (!/nightly (?:job|task|process)/i.test(text) ||
+          /per night|each night|every night/i.test(text))
+      )
+        requests = Math.round(requests * (/week/i.test(text) ? 30 / 7 : 30));
       if (!inferred.includes("requests")) inferred.push("requests");
     }
-    return {
+    const draft = {
       ...example,
       model: model?.name ?? example.model,
+      quality: quality ?? example.quality,
       requests,
       task: tasks[Math.max(job, 0)],
       input: field(
@@ -146,7 +171,7 @@ export function quickParse(input: string) {
       ),
       output: field(
         "output",
-        /(\d+(?:\.\d+)?)\s*([km])?\s*(?:output|completion|out\b)/i,
+        /(\d+(?:\.\d+)?)\s*([km])?\s*(?:output|completion|response|out\b)/i,
         job === 1 ? 10 : 500,
       ),
       prefix: Math.min(
@@ -159,5 +184,6 @@ export function quickParse(input: string) {
       ),
       inferred,
     };
+    return { draft, hasCount };
   });
 }
