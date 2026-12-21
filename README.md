@@ -56,7 +56,7 @@ Keep secrets in the host's environment. Never put real keys in a build argument 
 1. A React form gives immediate feedback while typing. One Node server also renders report metadata for crawlers.
 2. An immutable snapshot preserves the original rates when prices change. Reopen and edit a report for a new estimate.
 3. Separate public workload and private contact tables reduce the data exposed by a shared URL. Anyone with a report link can see the estimates.
-4. Only the intake step calls an LLM. A typed deterministic engine keeps every dollar reproducible, with an explicit quality assumption.
+4. AI helps extract workloads and compare sample responses. A deterministic pricing engine calculates costs from reviewed inputs, model rates and explicit quality assumptions.
 5. The headline excludes commitment savings. Teams can evaluate a contract separately after checking quality.
 
 ## Using the app
