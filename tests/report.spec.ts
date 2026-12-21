@@ -1,0 +1,107 @@
+import { test, expect } from "@playwright/test";
+import { example } from "../src/engine";
+test("calculator, retention, public report, preview and contact privacy", async ({
+  page,
+  request,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/");
+  await expect(page.getByText("$800.00", { exact: false })).toBeVisible();
+  async function shot(name: string) {
+    await page.evaluate(() => document.fonts.ready);
+    if (process.env.CAPTURE)
+      await page.screenshot({ path: "docs/" + name + ".png", fullPage: true });
+  }
+  await shot("optimizer");
+  await page.getByLabel("Requests / month", { exact: true }).fill("250000");
+  await page.reload();
+  await expect(
+    page.getByLabel("Requests / month", { exact: true }),
+  ).toHaveValue("250,000");
+  await page.getByLabel("Duplicate workload").click();
+  await page.getByLabel("Remove workload").last().click();
+  await page.getByRole("button", { name: "Load example" }).click();
+  await page.getByText("Optimize costs").click();
+  await expect(page.getByText("Cost report", { exact: true })).toBeVisible();
+  await shot("report");
+  const link = page.url();
+  const id = link.split("/").pop();
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /preview/,
+  );
+  const png = await request.get("/preview/" + id + ".png");
+  expect(png.headers()["content-type"]).toContain("image/png");
+  expect((await png.body()).length).toBeGreaterThan(10000);
+  await page.locator('input[name="email"]').fill("local@example.org");
+  await page.getByText("Company details (optional)").click();
+  await page.locator('input[name="company"]').fill("Test Private Co");
+  await page.getByRole("button", { name: "Email report" }).click();
+  await expect(page.getByRole("status")).toContainText("Details saved");
+  const publicData = await (await request.get("/api/reports/" + id)).text();
+  expect(publicData).not.toMatch(
+    /local@example.org|Test Private Co|email|company/,
+  );
+  await page.getByText("Saved reports").click();
+  await page.getByText(/in potential savings/).click();
+  await expect(page).toHaveURL(link);
+  await page.getByText("Model pricing").click();
+  await expect(
+    page.getByRole("heading", { name: "Model pricing" }),
+  ).toBeVisible();
+  await shot("pricing");
+  expect(errors).toEqual([]);
+});
+test("mobile form, invalid input and AI fallback", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "docs/mobile.png", fullPage: true });
+  await page.getByText("Describe with AI").click();
+  await page.getByLabel("Description").fill("One support chatbot on OpenAI");
+  await page.getByText("Extract workloads").click();
+  await expect(page.getByRole("alert")).toContainText("manually");
+  await page.getByLabel("Input tokens", { exact: true }).fill("");
+  await expect(page.getByText("Optimize costs")).toBeDisabled();
+  await page.getByText("Reset").click();
+  await page.getByText("Optimize costs").click();
+  await expect(page.getByText("Annual savings")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});
+test("mock extraction needs confirmation", async ({ page }) => {
+  await page.route("**/api/intake", (route) =>
+    route.fulfill({ json: { lines: [{ ...example, inferred: ["output"] }] } }),
+  );
+  await page.goto("/");
+  await page.getByText("Describe with AI").click();
+  await page
+    .getByLabel("Description")
+    .fill("An application with 100,000 calls");
+  await page.getByText("Extract workloads").click();
+  await expect(page.getByText("Inferred", { exact: true })).toBeVisible();
+  await expect(page.getByText("Current spend")).toHaveCount(0);
+  await page.getByText("Confirm workloads").click();
+  await expect(page.getByText("Current spend")).toBeVisible();
+});
+test("server rejects extra fields and bounds intake", async ({ request }) => {
+  expect(
+    (
+      await request.post("/api/reports", {
+        data: [{ ...example, email: "test@example.org" }],
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await request.post("/api/intake", { data: { text: "x".repeat(2001) } })
+    ).status(),
+  ).toBe(400);
+});

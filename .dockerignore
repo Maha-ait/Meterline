@@ -1,0 +1,10 @@
+*
+!src/
+!server/
+!public/
+!tests/
+!index.html
+!tsconfig.json
+!package*.json
+!playwright.config.ts
+!vite.config.ts
