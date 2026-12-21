@@ -92,7 +92,7 @@ writeFileSync(
   "PROMPTS.md",
   "# Workload intake\n\n## Instructions\n\n" +
     instructions +
-    "\n\n## User input\n\nThe trimmed description is sent verbatim as the user input to GPT-6 Luna. No previous messages, tools or examples are attached.\n\n## Output format\n\n```json\n" +
+    "\n\n## User input\n\nThe trimmed description is sent verbatim to GPT-6 Luna when configured. The fallback uses Ollama with the same instructions and JSON schema, thinking off and temperature zero. Spot-checks pass the exact test prompt to each model without additional instructions. No previous messages, tools or examples are attached.\n\n## Output format\n\n```json\n" +
     JSON.stringify(format, null, 2) +
-    "\n```\n\n## Design and validation\n\nThe model name identifies the provider uniquely. Integer limits, enumerations and strict objects are enforced again in Zod. The prompt distinguishes monthly counts from per-call values and marks every guess for review. A malformed document, unsupported model or invented price fails validation. These failure cases were simulated locally. No live prompt experiments have been recorded yet.\n",
+    "\n```\n\n## Design and validation\n\nThe model name identifies the provider uniquely. Integer limits, enumerations and strict objects are enforced again in Zod. The prompt distinguishes monthly counts from per-call values and marks every guess for review. A malformed document, unsupported model or invented price fails validation. These failure cases were simulated locally. Local Qwen 3 8B correctly extracted GPT-6.2 Sol, 40,000 support chats, 1,300 input tokens and 250 output tokens from a synthetic example.\n",
 );
