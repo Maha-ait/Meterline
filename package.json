@@ -8,7 +8,8 @@
     "lint": "eslint .",
     "build": "vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=dist/index.js",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "reference": "node tools/reference.ts"
   },
   "repository": {
     "type": "git",
