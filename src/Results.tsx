@@ -4,7 +4,6 @@ import { api, store, type Snapshot } from "./api";
 import { tiers } from "./catalog";
 import { money, type Report } from "./engine";
 import { Contact } from "./Account";
-import { Compare } from "./Compare";
 function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
   const { line: l, chosen: m } = r;
   const route = r.levers.Routing > 0;
@@ -58,7 +57,6 @@ function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
           </p>
         )}
       </details>
-      {!same && <Compare row={r} index={i} />}
       {r.options.map((o) => (
         <div className="option" key={o.model.name}>
           <div>

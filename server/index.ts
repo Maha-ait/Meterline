@@ -9,7 +9,6 @@ import { Resvg } from "@resvg/resvg-js";
 import { z } from "zod";
 import { db, find, migrate, reserve } from "./db.ts";
 import { accounts, checkAlerts } from "./accounts.ts";
-import { compare } from "./compare.ts";
 import { description, extract, localExtract } from "./intake.ts";
 import { workloads, report, money } from "../src/engine.ts";
 
@@ -123,7 +122,6 @@ app.post("/api/intake", throttle("ai", 8), async (req, res) => {
   res.status(503).json({ error: "AI extraction unavailable." });
 });
 app.use("/api", accounts);
-app.post("/api/compare", throttle("spot-check", 3), compare);
 app.post("/api/reports", throttle("reports", 60), async (req, res) => {
   const parsed = workloads.safeParse(req.body);
   if (!parsed.success)

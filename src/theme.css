@@ -373,19 +373,9 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
-.compare {
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-}
-.compare p,
 h2 {
   overflow-wrap: anywhere;
 }
-.compare p {
-  white-space: pre-wrap;
-}
-.compare label,
-.compare textarea,
 form .choice,
 .widget input,
 .widget .choice,

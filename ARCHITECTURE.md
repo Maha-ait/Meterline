@@ -32,9 +32,9 @@ Mailpit catches development email only on localhost. Production uses Resend. One
 
 The alert worker hashes the deployed model catalog and independently re-prices subscribed snapshots. A row lock with SKIP LOCKED avoids duplicate work between replicas. A changed displayed savings value triggers an email with a link to the immutable original. Failed sends are deferred for one hour. Repeated deliveries use the same idempotency key for the same subscription and catalog. There is no automated scraping of provider prices.
 
-## Spot-checks and embedding
+## Embedding
 
-The server resolves both model IDs from a stored snapshot. OpenRouter receives the same prompt twice, restricted to 600 characters, 256 completion tokens per answer and 26 seconds. Limits are three comparisons per IP per hour and eight pairs globally per UTC day. Use a dedicated capped key. Prompt text and replies are excluded from database records. The stand-alone widget is the only frameable route and contains no account or reporting controls.
+The stand-alone widget is the only frameable route and contains no account or reporting controls.
 
 ## Calculation
 

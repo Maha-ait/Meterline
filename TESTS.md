@@ -13,7 +13,7 @@ Run docker compose up -d db --wait, npm run build and npm run e2e. Local tests u
 | File | Browser and integration cases |
 |---|---|
 | tests/navigation.spec.ts | Keyboard selection, theme persistence, CSV review and undo, navigation drawer, pricing search and interactive widget preview |
-| tests/report.spec.ts | Desktop edit, reload and duplicate/remove, multi-line example, public report, PNG, verification, replay rejection, private contact separation, side-by-side replies, alerts, saved report and pricing navigation |
+| tests/report.spec.ts | Desktop edit, reload and duplicate/remove, multi-line example, public report, PNG, verification, replay rejection, private contact separation, alerts, saved report and pricing navigation |
 | tests/report.spec.ts | Mobile AI fallback, invalid input, reset, report and overflow |
 | tests/report.spec.ts | Mock AI extraction waits for explicit review |
 | tests/report.spec.ts | Server rejects private fields in report inputs and oversized descriptions |

@@ -82,13 +82,6 @@ test("calculator, retention, public report, preview and contact privacy", async 
   expect(
     (await request.post("/api/save", { data: { id, alerts: false } })).status(),
   ).toBe(401);
-  await page.getByText("Live spot-check").first().click();
-  await page
-    .locator("textarea[name=prompt]")
-    .first()
-    .fill("Summarize these release notes");
-  await page.getByText("Compare answers").first().click();
-  await expect(page.getByText(/Test response from/)).toHaveCount(2);
   const publicData = await (await request.get("/api/reports/" + id)).text();
   expect(publicData).not.toMatch(
     /local@example.org|Test Private Co|email|company/,
