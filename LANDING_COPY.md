@@ -10,7 +10,7 @@ Compare models and find savings across your AI workloads.
 
 ## Is my data stored?
 
-Drafts stay in this browser. Optimizing saves a public snapshot of models, volumes and costs. Anyone with the link can view it. Email and company details are stored separately.
+Drafts stay in this browser. Optimizing saves a public snapshot of models, volumes and costs. Anyone with the link can view it. Email and company details are stored separately. You can email yourself a copy without opening an account.
 
 ## How accurate is this?
 
@@ -18,7 +18,7 @@ The calculator uses published text rates and your averages. Discounts, tokenizat
 
 ## Do I need an API key?
 
-No. Enter counts manually. When available, AI intake sends the description to OpenAI for reviewable extraction. Leave out confidential information.
+No. Enter counts manually. AI intake uses the configured OpenAI or Ollama service. You review its estimates before calculation. Leave out confidential information.
 
 ## Can we keep our current model?
 

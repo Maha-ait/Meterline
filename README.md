@@ -52,17 +52,17 @@ Keep secrets in the host's environment. Never put real keys in a build argument 
 
 ## Decisions
 
-1. A React form gives immediate feedback while typing. One Node server also renders report metadata for crawlers.
+1. A React form gives immediate feedback while typing. It requires JavaScript, so the Node server also embeds report metadata and public totals on the first request for link previews.
 2. An immutable snapshot preserves the original rates when prices change. Reopen and edit a report for a new estimate.
-3. Separate public workload and private contact tables reduce the data exposed by a shared URL. Anyone with a report link can see the estimates.
-4. AI extracts workloads from descriptions. A deterministic pricing engine calculates costs from reviewed inputs, model rates and explicit quality assumptions.
+3. A separate private contact table costs an extra lookup and keeps identity out of shared reports. Anyone with a report link can see the estimates.
+4. AI extracts workloads from descriptions. Review adds a step before a deterministic engine calculates costs. That gives users a chance to correct guessed volumes before they affect a recommendation.
 5. The headline excludes commitment savings. Teams can evaluate a contract separately after checking quality.
 
 ## Using the app
 
 - Enter workloads manually, extract a description or import one month of usage. The [sample CSV](public/usage-example.csv) shows model IDs, request counts and total tokens. OpenAI and Anthropic columns are normalized in your browser and grouped by model. Review the averages and inferred fields before calculating.
 - If the AI provider is unavailable, try the built-in quick parser. It recognizes common counts and task keywords. You can switch to it while waiting for a local model.
-- Optimize to see a public report. Sign in with an email code to save it across devices or subscribe to price changes. Manage alerts from Saved reports. Local history is separate and stays on the device until cleared.
+- Optimize to see a public report. Choose Email report for a one-time copy without an account. Sign in with an email code to save it across devices or subscribe to price drops and changes in savings. Manage alerts from Saved reports. The worker recalculates after a reviewed price catalog update. Local history is separate and stays on the device until cleared.
 - Open Embed widget, pick a theme and copy the generated script from the deployed site. The embedded calculator runs locally without accessing accounts.
 
 ## Maintenance
