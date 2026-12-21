@@ -1,4 +1,7 @@
 services:
+  inbox:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1:8025:8025"]
   db:
     image: postgres:19.0
     environment:
@@ -22,5 +25,8 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://meterline:local@db:5432/meterline
+      LOCAL_MAIL_URL: http://inbox:8025
+      OLLAMA_URL: ${OLLAMA_DOCKER_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
 volumes:
   data:

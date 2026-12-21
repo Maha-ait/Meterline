@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npm run typecheck && npm run build && npm prune --omit=dev
+RUN npm run typecheck && npm run build && npm prune --omit=dev --offline --no-audit
 
 FROM node:24-bookworm-slim
 WORKDIR /app

@@ -59,3 +59,31 @@ export async function extract(input: string, key: string) {
   if (!response.ok) throw Error("Intake unavailable");
   return decode(await response.json());
 }
+let running = false;
+export async function localExtract(input: string, base: string) {
+  if (running) throw Error("Local model busy");
+  running = true;
+  try {
+    const response = await fetch(new URL("/api/chat", base), {
+      method: "POST",
+      signal: AbortSignal.timeout(90000),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.OLLAMA_MODEL || "qwen3:8b",
+        messages: [
+          { role: "system", content: instructions },
+          { role: "user", content: input },
+        ],
+        format: format.schema,
+        stream: false,
+        think: false,
+        options: { temperature: 0, num_ctx: 4096, num_predict: 1600 },
+      }),
+    });
+    if (!response.ok) throw Error("Local model unavailable");
+    const data = await response.json();
+    return extraction.parse(JSON.parse(data.message.content));
+  } finally {
+    running = false;
+  }
+}

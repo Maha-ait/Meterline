@@ -15,6 +15,11 @@ export async function migrate() {
  CREATE TABLE IF NOT EXISTS contacts (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, report_id uuid REFERENCES reports(id) NOT NULL, email text NOT NULL, company text, role text, band text, alerts boolean NOT NULL, wants_call boolean NOT NULL, created_at timestamptz DEFAULT now(), delivered_at timestamptz);
  CREATE TABLE IF NOT EXISTS quotas (bucket text PRIMARY KEY, used int NOT NULL, expires timestamptz NOT NULL);
  CREATE INDEX IF NOT EXISTS quotas_expiry ON quotas(expires);
+ CREATE TABLE IF NOT EXISTS accounts(email text PRIMARY KEY, created_at timestamptz DEFAULT now());
+ CREATE TABLE IF NOT EXISTS challenges(id uuid PRIMARY KEY,email text NOT NULL,proof text NOT NULL,attempts integer NOT NULL DEFAULT 0,used boolean NOT NULL DEFAULT false,expires timestamptz NOT NULL DEFAULT now()+interval '10 minutes');
+ CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,email text REFERENCES accounts(email) NOT NULL,expires timestamptz NOT NULL DEFAULT now()+interval '30 days');
+ CREATE TABLE IF NOT EXISTS saved(email text REFERENCES accounts(email), report_id uuid REFERENCES reports(id),alerts boolean NOT NULL,version text NOT NULL,last_savings double precision NOT NULL,created_at timestamptz DEFAULT now(),next_attempt timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(email,report_id));
+ CREATE INDEX IF NOT EXISTS pending_alerts ON saved(next_attempt) WHERE alerts;
  COMMIT;`);
 }
 export async function reserve(
