@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 test("themes, keyboard dropdown, CSV review and undo", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Light" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.evaluate(() => document.activeViewTransition?.finished);
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const provider = page.getByRole("combobox", { name: "Provider" });
