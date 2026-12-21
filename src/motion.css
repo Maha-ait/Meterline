@@ -5,9 +5,6 @@
 }
 
 /* One crossfade for the entire palette, including gradients and icons. */
-@view-transition {
-  navigation: auto;
-}
 ::view-transition-group(root) {
   animation-duration: 180ms;
   animation-timing-function: ease;
