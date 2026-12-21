@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env*
+!.env.example
+*.log
+playwright-report/
+test-results/
+.impeccable/
+.DS_Store
+coverage/
