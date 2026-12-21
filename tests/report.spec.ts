@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { example } from "../src/engine";
+import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 test("calculator, retention, public report, preview and contact privacy", async ({
   page,
   request,
@@ -55,19 +58,47 @@ test("calculator, retention, public report, preview and contact privacy", async 
       .data.filter((v, i) => i % 4 === 2 && v > 180).length;
   });
   expect(ink).toBeGreaterThan(1000);
+  await expect(page.getByText(/Public estimate/)).toHaveCount(0);
   await page.locator('input[name="email"]').fill("local@example.org");
+  const challenge = page.waitForResponse((r) => r.url().endsWith("/api/login"));
+  await page.getByText("Continue with email").click();
+  const auth = await (await challenge).json();
+  const code = readFileSync(
+    join(tmpdir(), process.env.TEST_SCHEMA + ".code"),
+    "utf8",
+  );
+  await page.locator("input[name=code]").fill(code);
+  await page.getByText("Verify code").click();
   await page.getByText("Company details (optional)").click();
+  expect(
+    (
+      await request.post("/api/verify", { data: { id: auth.id, code } })
+    ).status(),
+  ).toBe(400);
   await page.locator('input[name="company"]').fill("Test Private Co");
-  await page.getByRole("button", { name: "Email report" }).click();
-  await expect(page.getByRole("status")).toContainText("Details saved");
+  await page.getByText("Email me when savings change").click();
+  await page.getByRole("button", { name: "Save and email report" }).click();
+  await expect(page.getByRole("status")).toContainText("Report saved");
+  expect(
+    (await request.post("/api/save", { data: { id, alerts: false } })).status(),
+  ).toBe(401);
+  await page.getByText("Live spot-check").first().click();
+  await page
+    .locator("textarea[name=prompt]")
+    .first()
+    .fill("Summarize these release notes");
+  await page.getByText("Compare answers").first().click();
+  await expect(page.getByText(/Test response from/)).toHaveCount(2);
   const publicData = await (await request.get("/api/reports/" + id)).text();
   expect(publicData).not.toMatch(
     /local@example.org|Test Private Co|email|company/,
   );
-  await page.getByText("Saved reports").click();
-  await page.getByText(/in potential savings/).click();
+  await page.getByRole("link", { name: "Saved reports" }).click();
+  await page.getByText("Alerts on").click();
+  await expect(page.getByText("Alerts off")).toBeVisible();
+  await page.locator('main a[href^="/r/"]').first().click();
   await expect(page).toHaveURL(link);
-  await page.getByText("Model pricing").click();
+  await page.getByRole("link", { name: "Model pricing" }).click();
   await expect(
     page.getByRole("heading", { name: "Model pricing" }),
   ).toBeVisible();
@@ -84,6 +115,7 @@ test("mobile form, invalid input and AI fallback", async ({ page }) => {
   await page.getByLabel("Description").fill("One support chatbot on OpenAI");
   await page.getByText("Extract workloads").click();
   await expect(page.getByRole("alert")).toContainText("manually");
+  await page.getByText("Confirm workloads").click();
   await page.getByLabel("Input tokens", { exact: true }).fill("");
   await expect(page.getByText("Optimize costs")).toBeDisabled();
   await page.getByText("Reset").click();
