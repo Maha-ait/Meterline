@@ -2,6 +2,11 @@ import { createRoot } from "react-dom/client";
 import { useRef, useState } from "react";
 import {
   Bookmark,
+  Menu,
+  Code2,
+  Moon,
+  Sun,
+  Search,
   CircleHelp,
   Layers,
   SlidersHorizontal,
@@ -11,21 +16,32 @@ import {
 import { Calculator } from "./Calculator";
 import { Results } from "./Results";
 import { catalog, checked, sources } from "./catalog";
-import { historyList, store } from "./api";
-import { money } from "./engine";
+import { read, store } from "./api";
+import { Saved } from "./Account";
+import { Widget, Embed } from "./Widget";
 import "./app.css";
+import "./theme.css";
 const path = location.pathname;
 function Pricing() {
+  const [search, filter] = useState("");
+  const rows = catalog.filter((m) =>
+    (m.provider + " " + m.name)
+      .toLowerCase()
+      .includes(search.toLowerCase().trim()),
+  );
   return (
     <>
       <div className="intro">
-        <div>
-          <h1>Model pricing</h1>
-          <p>
-            USD per million text tokens · Checked {checked} · Select a provider
-            for its source.
-          </p>
-        </div>
+        <h1>Model pricing</h1>
+        <label className="search">
+          <Search size={17} />
+          <input
+            aria-label="Search pricing"
+            placeholder="Search models or providers"
+            value={search}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </label>
       </div>
       <div className="panel table">
         <table>
@@ -45,7 +61,12 @@ function Pricing() {
             </tr>
           </thead>
           <tbody>
-            {catalog.map((m) => (
+            {!rows.length && (
+              <tr>
+                <td colSpan={7}>No matching models.</td>
+              </tr>
+            )}
+            {rows.map((m) => (
               <tr key={m.name}>
                 <td>
                   <a
@@ -73,95 +94,105 @@ function Pricing() {
         </table>
       </div>
       <p>
-        DeepSeek peak hours are 01:00–04:00 and 06:00–10:00 UTC on weekdays
-        outside Chinese public holidays. Use separate lines for both windows. A
-        dash means no discount modeled.
+        USD per million tokens · Checked {checked}. DeepSeek peak hours are
+        01:00–04:00 and 06:00–10:00 UTC on weekdays outside Chinese public
+        holidays. Use separate lines for both windows. A dash means no discount
+        modeled.
       </p>
     </>
   );
 }
-function Saved() {
-  const [items, set] = useState(historyList);
-  return (
-    <>
-      <div className="intro">
-        <div>
-          <h1>Saved reports</h1>
-          <p>
-            The latest 50 reports created in this browser. Clearing history
-            leaves public links active.
-          </p>
-        </div>
-        {items.length > 0 && (
-          <button
-            className="outline"
-            onClick={() => {
-              store("reports", []);
-              set([]);
-            }}
-          >
-            Clear history
-          </button>
-        )}
-      </div>
-      <section className="panel padded">
-        {items.length ? (
-          items.map((r) => (
-            <a key={r.id} className="option" href={"/r/" + r.id}>
-              {r.date} · {money(r.savings)}/mo in potential savings{" "}
-              <ArrowUpRight />
-            </a>
-          ))
-        ) : (
-          <>
-            <h2>No reports yet</h2>
-            <p>Optimize a workload to save your first report here.</p>
-            <a className="outline" href="/">
-              Open optimizer
-            </a>
-          </>
-        )}
-      </section>
-    </>
-  );
-}
+const widget = path === "/widget";
+const initial = widget
+  ? new URLSearchParams(location.search).get("theme")
+  : read("theme", "dark");
+document.documentElement.dataset.theme = initial === "light" ? "light" : "dark";
 function App() {
   const dialog = useRef<HTMLDialogElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [theme, set] = useState(document.documentElement.dataset.theme);
+  const links = [
+    ["/", SlidersHorizontal, "Optimizer"],
+    ["/pricing", Layers, "Model pricing"],
+    ["/saved", Bookmark, "Saved reports"],
+    ["/embed", Code2, "Embed widget"],
+  ] as const;
+  const navigation = (
+    <>
+      <a href="/" className="brand" aria-label="Meterline" title="Meterline">
+        <img src="/mark.svg" width="36" height="28" alt="" />
+        Meterline
+      </a>
+      <nav>
+        {links.map(([href, Icon, title]) => (
+          <a
+            key={href}
+            title={title}
+            aria-label={title}
+            href={href}
+            aria-current={
+              path === href || (href === "/" && path.startsWith("/r/"))
+                ? "page"
+                : undefined
+            }
+          >
+            <Icon />
+            {title}
+          </a>
+        ))}
+        <button
+          title="Help"
+          aria-label="Help"
+          onClick={() => {
+            drawer.current?.close();
+            dialog.current?.showModal();
+          }}
+        >
+          <CircleHelp />
+          Help
+        </button>
+      </nav>
+      <div className="theme">
+        {(["light", "dark"] as const).map((t) => (
+          <button
+            key={t}
+            title={t === "light" ? "Light" : "Dark"}
+            aria-label={t === "light" ? "Light" : "Dark"}
+            aria-pressed={theme === t}
+            onClick={() => {
+              store("theme", t);
+              set(t);
+              document.documentElement.dataset.theme = t;
+            }}
+          >
+            {t === "light" ? <Sun /> : <Moon />}
+            {t === "light" ? "Light" : "Dark"}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  if (widget) return <Widget />;
   return (
     <>
-      <header>
-        <div className="wrap row">
-          <a href="/" className="brand">
-            <img src="/mark.svg" width="36" height="28" alt="" />
-            Meterline
-          </a>
-          <nav>
-            {(
-              [
-                ["/", SlidersHorizontal, "Optimizer"],
-                ["/pricing", Layers, "Model pricing"],
-                ["/saved", Bookmark, "Saved reports"],
-              ] as const
-            ).map(([href, Icon, title]) => (
-              <a
-                key={href}
-                href={href}
-                aria-current={path === href ? "page" : undefined}
-              >
-                <Icon />
-                {title}
-              </a>
-            ))}
-          </nav>
-          <button
-            className="help"
-            aria-label="Help"
-            onClick={() => dialog.current?.showModal()}
-          >
-            <CircleHelp />
-          </button>
-        </div>
-      </header>
+      <div className="sidebar">{navigation}</div>
+      <button
+        className="hamburger"
+        aria-label="Open navigation"
+        onClick={() => drawer.current?.showModal()}
+      >
+        <Menu />
+      </button>
+      <dialog className="drawer" ref={drawer} aria-label="Navigation">
+        <button
+          className="close"
+          aria-label="Close navigation"
+          onClick={() => drawer.current?.close()}
+        >
+          <X />
+        </button>
+        {navigation}
+      </dialog>
       <dialog ref={dialog} aria-label="Optimizer help" className="panel padded">
         <div className="row">
           <h2>Using Meterline</h2>
@@ -169,28 +200,30 @@ function App() {
             <X />
           </button>
         </div>
-        <h3>Where do I start?</h3>
+
         <p>
           Replace the sample counts with monthly calls and average tokens from
           your provider’s usage log. Add a separate workload for each distinct
           job.
         </p>
-        <h3>How accurate is this?</h3>
+
         <p>
           We estimate standard text charges before taxes or existing discounts.
           Quality tiers are judgments. Test on representative inputs before
           switching.
         </p>
-        <h3>Is my data stored?</h3>
+
         <p>
           Your draft stays in this browser. Optimizing stores a public snapshot.
           Anyone with the link can see your volumes, models and savings. Email
-          and company details stay private. AI descriptions go to OpenAI only
-          when you request extraction.
+          and company details stay private. Descriptions go to the configured AI
+          service only when you request extraction.
         </p>
       </dialog>
       <main className="wrap">
-        {path === "/pricing" ? (
+        {path === "/embed" ? (
+          <Embed />
+        ) : path === "/pricing" ? (
           <Pricing />
         ) : path === "/saved" ? (
           <Saved />

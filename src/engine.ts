@@ -32,7 +32,13 @@ export const example: Line = {
   batch: 20,
 };
 export const money = (amount: number) =>
-  amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+  amount > 0 && amount < 0.000001
+    ? "<$0.000001"
+    : amount.toLocaleString("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: amount > 0 && amount < 0.01 ? 6 : 2,
+      });
 export function spend(l: Line, m = lookup(l.model)) {
   const input = (l.input * m.input * l.requests) / 1e6;
   const output = (l.output * m.output * l.requests) / 1e6;

@@ -4,7 +4,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api/" + path, {
-      signal: AbortSignal.timeout(18000),
+      signal: AbortSignal.timeout(
+        path === "intake" ? 105000 : path === "compare" ? 30000 : 18000,
+      ),
       ...(body
         ? {
             method: "POST",

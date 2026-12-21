@@ -1,4 +1,5 @@
-import { ChevronDown, Copy, Info, Trash2 } from "lucide-react";
+import { Choice } from "./Select";
+import { Copy, Info, Trash2 } from "lucide-react";
 import {
   lookup,
   catalog,
@@ -94,31 +95,21 @@ export function Workload({
   ) {
     const host = key === "provider";
     return (
-      <label>
+      <div>
         <Caption name={name} hint={hint} />
-        <span className="select">
-          {host && <img src={icons[provider]} width="22" height="22" alt="" />}
-          <select
-            name={key + "-" + index}
-            aria-label={name}
-            value={host ? provider : line[key]}
-            onChange={(e) =>
-              host
-                ? update(
-                    "model",
-                    catalog.find((m) => m.provider === e.target.value)!.name,
-                  )
-                : update(key, e.target.value)
-            }
-          >
-            {options.map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-          <ChevronDown size={17} />
-        </span>
+        <Choice
+          label={name}
+          value={host ? provider : line[key]}
+          options={options}
+          icons={host ? icons : undefined}
+          onChange={(v) =>
+            host
+              ? update("model", catalog.find((m) => m.provider === v)!.name)
+              : update(key, v)
+          }
+        />
         {inferred(host ? "model" : key)}
-      </label>
+      </div>
     );
   }
   return (
@@ -221,7 +212,7 @@ export function Workload({
                 background:
                   "linear-gradient(to right,var(--violet) " +
                   line[k] +
-                  "%,#49484f " +
+                  "%,var(--track) " +
                   line[k] +
                   "%)",
               }}
