@@ -1,0 +1,219 @@
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* One crossfade for the entire palette, including gradients and icons. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-group(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease;
+}
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .sidebar [aria-current] .nav-marker {
+    view-transition-name: current-page;
+  }
+  ::view-transition-group(current-page) {
+    animation-duration: 250ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+}
+
+/* The browser keeps native dialogs in the top layer for their exit. */
+dialog,
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 200ms var(--ease-out),
+    display 250ms allow-discrete,
+    overlay 250ms allow-discrete;
+}
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+}
+dialog:not([open]),
+dialog:not([open])::backdrop {
+  pointer-events: none;
+}
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.menu {
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+.menu[data-state="open"],
+.hint span,
+.mode-panel > :is(.intake, fieldset),
+.stack form,
+.stack form > label:first-child,
+.dashboard > aside,
+.notice,
+.workload + .workload {
+  transition: opacity 160ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+/* Radix waits for a named exit animation before unmounting the list. */
+.menu[data-state="closed"] {
+  animation: fade-out 125ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transition:
+      transform 250ms var(--ease-out),
+      opacity 200ms var(--ease-out),
+      display 250ms allow-discrete,
+      overlay 250ms allow-discrete;
+  }
+  dialog.drawer {
+    transition-timing-function:
+      var(--ease-drawer), var(--ease-out), linear, linear;
+  }
+  dialog.panel:not([open]) {
+    transform: translateY(8px) scale(0.96);
+  }
+  dialog.drawer:not([open]) {
+    transform: translateX(-100%);
+  }
+  @starting-style {
+    dialog.panel[open] {
+      transform: translateY(8px) scale(0.96);
+    }
+    dialog.drawer[open] {
+      transform: translateX(-100%);
+    }
+  }
+
+  :is(button, .outline):not(.choice, .tabs button, nav button, .theme button) {
+    transition: transform 160ms var(--ease-out);
+  }
+  :is(button, .outline):not(
+      :disabled,
+      .choice,
+      .tabs button,
+      nav button,
+      .theme button
+    ):active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .primary svg {
+      transition: transform 160ms var(--ease-out);
+    }
+    .primary:enabled:hover .lucide-arrow-right {
+      transform: translateX(3px);
+    }
+  }
+
+  .menu[data-state="open"] {
+    transition:
+      transform 180ms var(--ease-out),
+      opacity 150ms var(--ease-out);
+    @starting-style {
+      transform: scale(0.96);
+    }
+  }
+  .menu[data-state="closed"] {
+    animation-name: close-menu;
+  }
+  @keyframes close-menu {
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  .choice > span:last-child,
+  summary::before {
+    transition: transform 180ms var(--ease-out);
+  }
+  .choice[data-state="open"] > span:last-child {
+    transform: rotate(180deg);
+  }
+
+  .tab-marker {
+    transition: transform 200ms var(--ease-in-out);
+  }
+  .mode-panel > .intake,
+  .mode-panel > fieldset,
+  .workload + .workload,
+  .notice {
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 200ms var(--ease-out);
+    @starting-style {
+      transform: translateY(6px);
+    }
+  }
+  .bar > div + div div {
+    transform-origin: left;
+    transition: transform 250ms var(--ease-out);
+    @starting-style {
+      transform: scaleX(0);
+    }
+  }
+  @supports (interpolate-size: allow-keywords) and
+    selector(details::details-content) {
+    details::details-content {
+      /* Keep child margins inside the measured height throughout collapse. */
+      display: flow-root;
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      overflow-clip-margin: 6px;
+      height: 0;
+      opacity: 0;
+      transition:
+        height 200ms var(--ease-out),
+        opacity 160ms var(--ease-out),
+        content-visibility 200ms allow-discrete;
+    }
+    details[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
+  }
+}
+
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 11px 2px 2px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+details[open] > summary::before {
+  transform: rotate(135deg);
+}
+
+/* Keep keyboard navigation and focus changes immediate. */
+:root[data-keyboard] *,
+:root[data-keyboard] summary::before,
+:root[data-keyboard] details::details-content,
+:root[data-keyboard] dialog::backdrop {
+  transition: none !important;
+  animation: none !important;
+}

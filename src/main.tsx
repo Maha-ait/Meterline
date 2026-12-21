@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
 import { useRef, useState } from "react";
 import {
   Bookmark,
@@ -21,6 +22,7 @@ import { Saved } from "./Account";
 import { Widget, Embed } from "./Widget";
 import "./app.css";
 import "./theme.css";
+import "./motion.css";
 const path = location.pathname;
 function Pricing() {
   const [search, filter] = useState("");
@@ -107,6 +109,26 @@ const initial = widget
   ? new URLSearchParams(location.search).get("theme")
   : read("theme", "dark");
 document.documentElement.dataset.theme = initial === "light" ? "light" : "dark";
+// Respond to the current input method, including inside portaled menus.
+document.addEventListener(
+  "keydown",
+  () => {
+    if (!document.documentElement.hasAttribute("data-keyboard"))
+      document.documentElement.dataset.keyboard = "";
+  },
+  true,
+);
+document.addEventListener(
+  "pointerdown",
+  () => {
+    delete document.documentElement.dataset.keyboard;
+  },
+  true,
+);
+window.addEventListener("pageswap", (event) => {
+  if (document.documentElement.hasAttribute("data-keyboard"))
+    event.viewTransition?.skipTransition();
+});
 function App() {
   const dialog = useRef<HTMLDialogElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -136,6 +158,7 @@ function App() {
                 : undefined
             }
           >
+            <span className="nav-marker" aria-hidden="true" />
             <Icon />
             {title}
           </a>
@@ -159,10 +182,16 @@ function App() {
             title={t === "light" ? "Light" : "Dark"}
             aria-label={t === "light" ? "Light" : "Dark"}
             aria-pressed={theme === t}
-            onClick={() => {
+            onClick={(event) => {
+              if (theme === t) return;
               store("theme", t);
-              set(t);
-              document.documentElement.dataset.theme = t;
+              const apply = () => {
+                document.documentElement.dataset.theme = t;
+                set(t);
+              };
+              if (event.detail && document.startViewTransition)
+                document.startViewTransition(() => flushSync(apply));
+              else apply();
             }}
           >
             {t === "light" ? <Sun /> : <Moon />}
@@ -236,4 +265,6 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+// Let the browser capture a populated destination for page transitions.
+const root = createRoot(document.getElementById("root")!);
+flushSync(() => root.render(<App />));

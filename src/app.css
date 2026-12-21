@@ -131,9 +131,6 @@ button,
   padding: 0 10px;
   font-weight: 500;
   border-radius: 8px;
-  transition:
-    background 0.16s,
-    color 0.16s;
 }
 button:disabled {
   opacity: 0.48;
@@ -142,9 +139,6 @@ button:disabled {
 button:hover:not(:disabled),
 .outline:hover {
   background: #211e28;
-}
-button:active:not(:disabled) {
-  transform: translateY(1px);
 }
 :focus-visible {
   outline: 2px solid var(--soft);
@@ -307,9 +301,13 @@ fieldset {
   z-index: 3;
   left: -90px;
 }
-.hint:hover span,
 .hint:focus span {
   display: block;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hint:hover span {
+    display: block;
+  }
 }
 input,
 select,
@@ -817,10 +815,5 @@ summary {
   }
   .tabs button {
     font-size: 13px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
   }
 }

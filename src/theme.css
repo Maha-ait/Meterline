@@ -50,7 +50,7 @@ body {
   padding-left: var(--side);
 }
 .sidebar,
-.drawer[open] {
+.drawer {
   width: var(--side);
   display: flex;
   flex-direction: column;
@@ -97,8 +97,15 @@ button:hover:not(:disabled),
   background: var(--surface);
 }
 nav a[aria-current] {
-  background: var(--active);
+  isolation: isolate;
   color: var(--ink);
+}
+nav a[aria-current] .nav-marker {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--active);
 }
 nav [aria-current] svg,
 .tabs [aria-pressed="true"] svg {
@@ -148,7 +155,10 @@ nav a:nth-child(4):before {
 .hamburger {
   display: none;
 }
-.drawer[open] {
+.drawer:not([open]) {
+  display: none;
+}
+.drawer {
   margin: 0;
   --side: 260px;
   max-height: none;
@@ -184,6 +194,7 @@ main.wrap {
   border-color: var(--outline);
 }
 .tabs {
+  position: relative;
   justify-content: space-between;
   gap: 6px;
   border-color: var(--line);
@@ -199,15 +210,20 @@ main.wrap {
 .tabs button[aria-pressed="true"] {
   color: var(--ink);
 }
-.tabs button[aria-pressed="true"]:after {
-  content: "";
+.tab-marker {
   position: absolute;
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(0);
   bottom: -1px;
   left: 0;
   right: 0;
   height: 3px;
   border-radius: 4px;
   background: linear-gradient(90deg, #884eff, #bd87ff);
+}
+.mode-panel {
+  display: flow-root;
 }
 input,
 textarea,

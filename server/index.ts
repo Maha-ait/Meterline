@@ -182,10 +182,16 @@ if (existsSync(file)) {
     const title =
       money(snap.savings * 12) + " potential annual savings | Meterline";
     const image = url + "/preview/" + id + ".png";
+    // Reuse the public snapshot for the first paint instead of fetching it twice.
+    const initial = JSON.stringify({ id, snapshot: snap, booking }).replaceAll(
+      "<",
+      "\\u003c",
+    );
     res.send(
       html.replace(
         "<title>Meterline</title>",
-        `<title>${title}</title>
+        () => `<title>${title}</title>
+ <script type="application/json" id="initial-report">${initial}</script>
  <meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="Compare monthly LLM spend, recommended models and savings."><meta property="og:url" content="${url}/r/${id}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${title}"><meta name="twitter:image" content="${image}">`,
       ),
     );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChartNoAxesColumnIncreasing,
   FileSpreadsheet,
@@ -134,6 +134,60 @@ function Estimate({
     </aside>
   );
 }
+function useInputMode() {
+  const [mode, setMode] = useState("manual");
+  const tabs = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const previousHeight = useRef(0);
+
+  useLayoutEffect(() => {
+    const bar = tabs.current!;
+    const selected = bar.querySelector<HTMLElement>('[aria-pressed="true"]')!;
+    const marker = bar.querySelector<HTMLElement>(".tab-marker")!;
+    const align = () => {
+      marker.style.transform = `translateX(${selected.offsetLeft}px) scaleX(${selected.offsetWidth / bar.clientWidth})`;
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(bar);
+    for (const button of bar.querySelectorAll("button"))
+      observer.observe(button);
+
+    const body = panel.current!;
+    const from = previousHeight.current;
+    const to = body.offsetHeight;
+    const animation =
+      from &&
+      from !== to &&
+      !document.documentElement.hasAttribute("data-keyboard") &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? body.animate(
+            [
+              { height: from + "px", overflow: "clip" },
+              { height: to + "px", overflow: "clip" },
+            ],
+            {
+              duration: 200,
+              easing: getComputedStyle(body)
+                .getPropertyValue("--ease-out")
+                .trim(),
+            },
+          )
+        : undefined;
+    return () => {
+      observer.disconnect();
+      animation?.cancel();
+    };
+  }, [mode]);
+
+  function modeSet(next: string) {
+    if (mode === next) return;
+    previousHeight.current = panel.current!.offsetHeight;
+    setMode(next);
+  }
+  return { mode, modeSet, tabs, panel };
+}
+
 export function Calculator() {
   const [lines, set] = useState<Draft[]>(() => {
     const l = read<Draft[]>("lines", [example]);
@@ -142,7 +196,7 @@ export function Calculator() {
       : [example];
   });
   const [review, setReview] = useState(() => read("review", false));
-  const [mode, modeSet] = useState("manual");
+  const { mode, modeSet, tabs, panel } = useInputMode();
   const ai = mode === "ai";
   const toggle = (v: boolean) => modeSet(v ? "ai" : "manual");
   const [csvError, csvFail] = useState("");
@@ -270,7 +324,7 @@ export function Calculator() {
       </div>
       <div className="dashboard">
         <div className="panel form">
-          <div className="tabs">
+          <div className="tabs" ref={tabs}>
             <button
               disabled={busy}
               aria-pressed={mode === "manual"}
@@ -298,137 +352,141 @@ export function Calculator() {
               <FileSpreadsheet />
               Import CSV
             </button>
+            <span className="tab-marker" aria-hidden="true" />
           </div>
-          {undo && (
-            <div className="undo">
-              <button
-                disabled={busy}
-                onClick={() => {
-                  set(undo.lines);
-                  setReview(undo.review);
-                  backup(null);
-                  toggle(false);
-                  show("");
-                }}
-              >
-                Undo replacement
-              </button>
-            </div>
-          )}
-          {mode === "csv" ? (
-            <section className="intake">
-              <label className="upload">
-                <FileSpreadsheet /> Select a usage CSV
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void upload(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              <p>
-                Use one month of OpenAI or Anthropic usage with model, request
-                count and total input and output tokens. Files up to 2 MB are
-                processed in your browser.
-              </p>
-              <a href="/usage-example.csv" download>
-                Download sample CSV
-              </a>
-              {csvError && (
-                <p className="error" role="alert">
-                  {csvError}
-                </p>
-              )}
-            </section>
-          ) : ai ? (
-            <section className="intake">
-              <p>
-                Include your model, monthly requests and what each task does.
-                Leave out personal or confidential information.
-              </p>
-              <textarea
-                name="description"
-                disabled={busy}
-                aria-label="Description"
-                maxLength={2000}
-                placeholder="We use GPT-6.2 Sol for 40,000 support chats per month with a long system prompt…"
-                value={text}
-                onChange={(e) => describe(e.target.value)}
-              />
-              <p>
-                Sent to the configured AI service. Review the new workloads
-                before calculating.
-              </p>
-              <button
-                className="primary"
-                disabled={busy || text.trim().length < 10}
-                onClick={parse}
-              >
-                {busy ? "Reading your workload…" : "Extract workloads"}
-                <ArrowRight />
-              </button>
-              <button
-                disabled={text.trim().length < 10}
-                onClick={() => {
-                  pendingRequest.current++;
-                  wait(false);
-                  replace(
-                    quickParse(text),
-                    "Basic parser used. Check all values manually.",
-                  );
-                }}
-              >
-                {busy ? "Use quick parse now" : "Quick parse without AI"}
-              </button>
-              {busy && (
-                <p role="status">A local model can take up to 90 seconds.</p>
-              )}
-            </section>
-          ) : (
-            <>
-              {message && (
-                <p role="alert" className="notice">
-                  {message}
-                </p>
-              )}
-              {review && (
-                <p className="notice">
-                  Review the extracted values. Estimates are marked “Inferred”.
-                </p>
-              )}
-              <fieldset disabled={busy}>
-                {lines.map((line, i) => (
-                  <Workload
-                    key={i}
-                    line={line}
-                    index={i}
-                    edit={(l) => set(lines.map((v, j) => (i === j ? l : v)))}
-                    duplicate={
-                      lines.length < 10
-                        ? () => set([...lines, line])
-                        : undefined
-                    }
-                    remove={
-                      lines.length > 1
-                        ? () => set(lines.filter((_, j) => i !== j))
-                        : undefined
-                    }
-                  />
-                ))}
+          <div ref={panel} className="mode-panel">
+            {undo && (
+              <div className="undo">
                 <button
-                  className="add"
-                  disabled={lines.length >= 10}
-                  onClick={() => set([...lines, example])}
+                  disabled={busy}
+                  onClick={() => {
+                    set(undo.lines);
+                    setReview(undo.review);
+                    backup(null);
+                    toggle(false);
+                    show("");
+                  }}
                 >
-                  <Plus />
-                  {lines.length >= 10 ? "10 workload limit" : "Add workload"}
+                  Undo replacement
                 </button>
-              </fieldset>
-            </>
-          )}
+              </div>
+            )}
+            {mode === "csv" ? (
+              <section className="intake" key="csv">
+                <label className="upload">
+                  <FileSpreadsheet /> Select a usage CSV
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void upload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <p>
+                  Use one month of OpenAI or Anthropic usage with model, request
+                  count and total input and output tokens. Files up to 2 MB are
+                  processed in your browser.
+                </p>
+                <a href="/usage-example.csv" download>
+                  Download sample CSV
+                </a>
+                {csvError && (
+                  <p className="error" role="alert">
+                    {csvError}
+                  </p>
+                )}
+              </section>
+            ) : ai ? (
+              <section className="intake" key="ai">
+                <p>
+                  Include your model, monthly requests and what each task does.
+                  Leave out personal or confidential information.
+                </p>
+                <textarea
+                  name="description"
+                  disabled={busy}
+                  aria-label="Description"
+                  maxLength={2000}
+                  placeholder="We use GPT-6.2 Sol for 40,000 support chats per month with a long system prompt…"
+                  value={text}
+                  onChange={(e) => describe(e.target.value)}
+                />
+                <p>
+                  Sent to the configured AI service. Review the new workloads
+                  before calculating.
+                </p>
+                <button
+                  className="primary"
+                  disabled={busy || text.trim().length < 10}
+                  onClick={parse}
+                >
+                  {busy ? "Reading your workload…" : "Extract workloads"}
+                  <ArrowRight />
+                </button>
+                <button
+                  disabled={text.trim().length < 10}
+                  onClick={() => {
+                    pendingRequest.current++;
+                    wait(false);
+                    replace(
+                      quickParse(text),
+                      "Basic parser used. Check all values manually.",
+                    );
+                  }}
+                >
+                  {busy ? "Use quick parse now" : "Quick parse without AI"}
+                </button>
+                {busy && (
+                  <p role="status">A local model can take up to 90 seconds.</p>
+                )}
+              </section>
+            ) : (
+              <>
+                {message && (
+                  <p role="alert" className="notice">
+                    {message}
+                  </p>
+                )}
+                {review && (
+                  <p className="notice">
+                    Review the extracted values. Estimates are marked
+                    “Inferred”.
+                  </p>
+                )}
+                <fieldset disabled={busy}>
+                  {lines.map((line, i) => (
+                    <Workload
+                      key={i}
+                      line={line}
+                      index={i}
+                      edit={(l) => set(lines.map((v, j) => (i === j ? l : v)))}
+                      duplicate={
+                        lines.length < 10
+                          ? () => set([...lines, line])
+                          : undefined
+                      }
+                      remove={
+                        lines.length > 1
+                          ? () => set(lines.filter((_, j) => i !== j))
+                          : undefined
+                      }
+                    />
+                  ))}
+                  <button
+                    className="add"
+                    disabled={lines.length >= 10}
+                    onClick={() => set([...lines, example])}
+                  >
+                    <Plus />
+                    {lines.length >= 10 ? "10 workload limit" : "Add workload"}
+                  </button>
+                </fieldset>
+              </>
+            )}
+          </div>
         </div>
         {review ? (
           <aside className="panel intake">

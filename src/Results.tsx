@@ -122,14 +122,18 @@ function Savings({ s }: { s: Report }) {
   );
 }
 export function Results() {
-  const [data, load] = useState<Snapshot>();
+  const [data, load] = useState<Snapshot | undefined>(() => {
+    const initial = document.getElementById("initial-report")?.textContent;
+    return initial ? JSON.parse(initial) : undefined;
+  });
   const [error, fail] = useState("");
   const [copy, label] = useState("Copy link");
   useEffect(() => {
+    if (data) return;
     api<Snapshot>("reports/" + location.pathname.split("/")[2])
       .then(load)
       .catch((e) => fail(e.message));
-  }, []);
+  }, [data]);
   if (!data) return <p role="status">{error || "Loading report…"}</p>;
   const s = data.snapshot;
   function edit() {
