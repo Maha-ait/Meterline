@@ -6,7 +6,7 @@ import { money, type Report } from "./engine";
 import { Contact } from "./Account";
 function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
   const { line: l, chosen: m } = r;
-  const route = r.levers.Routing > 0;
+  const route = r.routed ?? r.levers.Routing > 0;
   const same = m.name === l.model;
   return (
     <section className="panel padded">
@@ -30,6 +30,12 @@ function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
               ? "No qualifying switch beats this model within your current budget."
               : "This model meets the estimated task tier at the lowest qualifying monthly cost within budget."}
       </p>
+      {r.premium > 0 && (
+        <p className="fine">
+          The list price rises by {money(r.premium)}. The batch and cache
+          savings shown below are net of that increase.
+        </p>
+      )}
       <details>
         <summary>Workload details</summary>
         <p>
@@ -42,6 +48,10 @@ function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
           {l.prefix}% repeated prefix · {l.batch}% batch eligible ·{" "}
           {money(r.levers.Caching)} cache savings · {money(r.levers.Batch)}{" "}
           batch savings
+        </p>
+        <p className="fine">
+          A 20% commitment on this line would save another {money(r.cost * 0.2)}
+          /mo.
         </p>
         {!same && r.retained && (
           <p className="fine">
@@ -113,9 +123,10 @@ function Savings({ s }: { s: Report }) {
           majority on your existing model. Validate quality on real examples.
         </p>
         <p>
-          We batch eligible calls first and only cache the remaining calls, with
-          one write per ten calls when the prefix meets the model minimum.
-          Existing discounts reduce actual savings.
+          We batch eligible calls first and only cache the remaining calls to
+          avoid counting the same traffic twice. We assume one write per ten
+          calls when the prefix meets the model minimum. Existing discounts
+          reduce actual savings.
         </p>
       </details>
     </section>

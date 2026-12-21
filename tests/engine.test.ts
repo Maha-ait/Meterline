@@ -48,6 +48,23 @@ test("frontier forbids routing", () =>
     analyze({ ...example, quality: qualities[2] }).levers.Routing,
     0,
   ));
+test("higher list price can win after discounts without inflating savings", () => {
+  const r = analyze({
+    ...example,
+    model: "GPT-6.1 Terra",
+    input: 1024,
+    output: 20,
+    task: "Classification / extraction",
+    quality: "Must stay frontier",
+    prefix: 100,
+    batch: 50,
+  });
+  assert.equal(r.chosen.name, r.options[0].model.name);
+  near(r.cost, 25.49184);
+  near(r.premium, 30.688);
+  assert.ok(Object.values(r.levers).every((value) => value >= 0));
+  near(r.levers.Caching + r.levers.Batch, r.current - r.cost);
+});
 test("commitment applies to remaining cost", () => {
   const r = report([example, example]);
   near(r.current, 1600);

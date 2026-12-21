@@ -1,4 +1,4 @@
-export const checked = "2026-12-21";
+export const checked = "2026-12-22";
 export const sources = {
   OpenAI: "https://developers.openai.com/api/docs/pricing",
   Anthropic: "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -32,8 +32,20 @@ function model(
   minimum = provider === "Mistral" ? 64 : 1024,
   write = input,
   batch = true,
+  source = sources[provider],
 ) {
-  return { provider, name, input, output, read, grades, minimum, write, batch };
+  return {
+    provider,
+    name,
+    input,
+    output,
+    read,
+    grades,
+    minimum,
+    write,
+    batch,
+    source,
+  };
 }
 // One grade per task, in tasks order. Rates in USD per million text tokens.
 export const catalog = [
@@ -45,9 +57,11 @@ export const catalog = [
   model("Anthropic", "Claude Opus 5.5", 4, 20, 0.2, "333333", 512, 5),
   model("Anthropic", "Claude Sonnet 5.5", 2, 10, 0.1, "233232", 512, 2.5),
   model("Anthropic", "Claude Haiku 5.5", 0.1, 0.5, 0.01, "121111", 512, 0.125),
+  model("Google", "Gemini 4 Carbon", 4, 20, 0.2, "333333", 4096),
   model("Google", "Gemini 4 Argon", 4, 20, 0.2, "333333", 4096),
-  model("Google", "Gemini 4 Neon", 3, 15, 0.15, "333333", 4096, 3.75),
-  model("Google", "Gemini 4 Hydrogen", 1.5, 7.5, 0.075, "232222", 4096, 1.875),
+  model("Google", "Gemini 4 Neon", 3, 15, 0.15, "333333", 4096),
+  model("Google", "Gemini 4 Hydrogen", 1.5, 7.5, 0.075, "232222", 4096),
+  model("Google", "Gemini Helium", 1.5, 7.5, 0.075, "232222", 4096),
   model("Google", "Gemini 3.5 Flash-Lite", 0.3, 2.5, 0.03, "122111", 1024),
   model("Google", "Gemini 3.1 Flash-Lite", 0.25, 1.5, 0.025, "121111", 1024),
   model("Mistral", "Mistral Large 4", 0.7, 2.1, 0.07, "232222"),
@@ -98,6 +112,19 @@ export const catalog = [
     0.15,
     false,
   ),
+  model(
+    "DeepSeek",
+    "DeepSeek V3.2 · Bedrock US",
+    0.62,
+    1.85,
+    null,
+    "222222",
+    1024,
+    0.62,
+    false,
+    "https://aws.amazon.com/bedrock/pricing/",
+  ),
+  model("Together", "Kimi K3.1 Pro", 2, 10, 0.2, "232323", 1024, 2, false),
   model("Together", "Kimi K3", 3, 15, 0.3, "232322", 1024, 3, false),
   model(
     "Together",

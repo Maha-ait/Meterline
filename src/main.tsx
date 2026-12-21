@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { Calculator } from "./Calculator";
 import { Results } from "./Results";
-import { catalog, checked, sources } from "./catalog";
+import { catalog, checked } from "./catalog";
 import { read, store } from "./api";
 import { Saved } from "./Account";
 import { Widget, Embed } from "./Widget";
@@ -71,11 +71,7 @@ function Pricing() {
             {rows.map((m) => (
               <tr key={m.name}>
                 <td>
-                  <a
-                    href={sources[m.provider]}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
+                  <a href={m.source} target="_blank" rel="noreferrer">
                     {m.provider}
                     <ArrowUpRight size={13} />
                   </a>

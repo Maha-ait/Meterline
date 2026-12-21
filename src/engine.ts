@@ -78,10 +78,8 @@ export function analyze(l: Line) {
         Number(b.model === original) - Number(a.model === original),
     );
   const eligible = candidates.filter((q) => q.tier >= floor);
-  // Only offer a replacement when list and effective costs don't rise.
-  const best =
-    eligible.find((q) => q.list <= current.list && q.cost < current.cost) ??
-    current;
+  // Compare the same effective monthly costs shown in the shortlist.
+  const best = eligible[0].cost < current.cost ? eligible[0] : current;
   const count = Math.floor(l.requests * 0.3);
   const kept = quote(l, original, l.requests - count);
   const easy = candidates
@@ -93,9 +91,19 @@ export function analyze(l: Line) {
     floor === 2 &&
     current.tier >= floor &&
     count > 0 &&
-    easy.list + kept.list < current.list;
+    routeCost < current.cost;
   const routed = canRoute && routeCost < best.cost;
   const plan = routed ? easy : best;
+  const cost = routed ? routeCost : best.cost;
+  const list = plan.list + (routed ? kept.list : 0);
+  const batch = plan.batch + (routed ? kept.batch : 0);
+  const cache = plan.cache + (routed ? kept.cache : 0);
+  // A pricier list rate can still win. Charge its premium against the two
+  // discounts in proportion to their gross savings so the chart stays additive.
+  const premium = Math.max(0, list - current.list);
+  const net =
+    premium && batch + cache ? (current.list - cost) / (batch + cache) : 1;
+  const modelSavings = Math.max(0, current.list - list);
   return {
     line: l,
     original,
@@ -107,14 +115,16 @@ export function analyze(l: Line) {
     },
     chosen: plan.model,
     below: !routed && best.tier < floor,
-    cost: routed ? routeCost : best.cost,
+    cost,
+    premium,
+    routed,
     options: eligible.slice(0, 3),
     alternative: canRoute ? { name: easy.model.name, cost: routeCost } : null,
     levers: {
-      Switch: routed ? 0 : current.list - best.list,
-      Routing: routed ? current.list - kept.list - easy.list : 0,
-      Batch: plan.batch + (routed ? kept.batch : 0),
-      Caching: plan.cache + (routed ? kept.cache : 0),
+      Switch: routed ? 0 : modelSavings,
+      Routing: routed ? modelSavings : 0,
+      Batch: batch * net,
+      Caching: cache * net,
     },
   };
 }
