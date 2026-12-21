@@ -29,7 +29,7 @@ function model(
   output: number,
   read: number | null,
   grades: string,
-  minimum = 1024,
+  minimum = provider === "Mistral" ? 64 : 1024,
   write = input,
   batch = true,
 ) {
@@ -48,7 +48,8 @@ export const catalog = [
   model("Google", "Gemini 4 Argon", 4, 20, 0.2, "333333", 4096),
   model("Google", "Gemini 4 Neon", 3, 15, 0.15, "333333", 4096, 3.75),
   model("Google", "Gemini 4 Hydrogen", 1.5, 7.5, 0.075, "232222", 4096, 1.875),
-  model("Google", "Gemini 2.5 Flash-Lite", 0.1, 0.4, 0.01, "121111", 1024),
+  model("Google", "Gemini 3.5 Flash-Lite", 0.3, 2.5, 0.03, "122111", 1024),
+  model("Google", "Gemini 3.1 Flash-Lite", 0.25, 1.5, 0.025, "121111", 1024),
   model("Mistral", "Mistral Large 4", 0.7, 2.1, 0.07, "232222"),
   model("Mistral", "Mistral 5 Flash", 0.21, 0.6, 0.025, "222222"),
   model("Mistral", "Mistral 5 Nano", 0.105, 0.3, 0.0125, "122111"),

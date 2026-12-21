@@ -43,7 +43,8 @@ export function quote(l: Line, m: Model, requests = l.requests) {
   const batch = delayed ? (list * 0.5 * delayed) / requests : 0;
   const sync = requests - delayed;
   const writes = Math.ceil(sync / 10);
-  const prefix = Math.floor((l.input * l.prefix) / 100);
+  const block = m.provider === "Mistral" || m.provider === "DeepSeek" ? 64 : 1;
+  const prefix = block * Math.floor((l.input * l.prefix) / (100 * block));
   const cache =
     m.read !== null && prefix >= m.minimum
       ? Math.max(
@@ -91,6 +92,11 @@ export function analyze(l: Line) {
     line: l,
     original,
     current: current.list,
+    retained: {
+      cache: current.cache,
+      batch: current.batch,
+      cost: current.cost,
+    },
     chosen: plan.model,
     below: !routed && best.tier < floor,
     cost: routed ? routeCost : best.cost,

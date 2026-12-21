@@ -155,6 +155,13 @@ function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
         {money(r.levers.Caching)} cache savings · {money(r.levers.Batch)} batch
         savings
       </p>
+      {!same && r.retained && (
+        <p className="fine">
+          Keeping {l.model} would cost {money(r.retained.cost)}/mo after{" "}
+          {money(r.retained.batch)} in batch and {money(r.retained.cache)} in
+          cache savings.
+        </p>
+      )}
       {!route && r.alternative && (
         <p className="fine">
           Routing 30% to {r.alternative.name} instead would cost{" "}
@@ -183,9 +190,7 @@ function Breakdown({ r, i }: { r: Report["rows"][number]; i: number }) {
   );
 }
 function Savings({ s }: { s: Report }) {
-  const keys = Object.keys(
-    s.rows[0].levers,
-  ) as (keyof Report["rows"][number]["levers"])[];
+  const keys = ["Switch", "Routing", "Batch", "Caching"] as const;
   return (
     <section className="panel padded">
       <h2>Monthly savings</h2>

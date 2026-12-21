@@ -15,6 +15,16 @@ test("input and output list price", () =>
   assert.deepEqual(spend(example), { input: 300, output: 500, total: 800 }));
 test("prefix below threshold earns nothing", () =>
   assert.equal(quote(example, lookup(example.model)).cache, 0));
+test("cache blocks round down for Mistral and DeepSeek", () => {
+  for (const name of ["Mistral 5 Flash", "V4 Pro · peak"]) {
+    const model = lookup(name);
+    const hits = (input: number) =>
+      quote({ ...example, prefix: 100, batch: 0, input }, model).cache;
+    near(hits(63), 0);
+    assert.ok(hits(64) > 0);
+    near(hits(64), hits(127));
+  }
+});
 test("cache accounts for cold writes", () =>
   near(
     quote({ ...example, prefix: 100, batch: 0 }, lookup(example.model)).cache,

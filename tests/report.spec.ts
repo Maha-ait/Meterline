@@ -105,3 +105,17 @@ test("server rejects extra fields and bounds intake", async ({ request }) => {
     ).status(),
   ).toBe(400);
 });
+test("concurrent intake requests respect the shared IP quota", async ({
+  request,
+}) => {
+  const responses = await Promise.all(
+    Array.from({ length: 9 }, () =>
+      request.post("/api/intake", {
+        headers: { "X-Forwarded-For": "192.0.2.42" },
+        data: { text: "Support chatbot with daily requests" },
+      }),
+    ),
+  );
+  expect(responses.filter((r) => r.status() === 503)).toHaveLength(8);
+  expect(responses.filter((r) => r.status() === 429)).toHaveLength(1);
+});

@@ -172,10 +172,15 @@ export function Workload({
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => {
                   const v = e.target.value.replaceAll(",", "");
-                  if (/^\d*$/.test(v) && Number(v) <= max) update(k, Number(v));
+                  if (/^\d{0,12}$/.test(v)) update(k, Number(v));
                 }}
               />
               {!line[k] && <small className="error">Enter at least 1.</small>}
+              {line[k] > max && (
+                <small className="error">
+                  Maximum {max.toLocaleString("en-US")}.
+                </small>
+              )}
               {inferred(k)}
             </label>
           );
