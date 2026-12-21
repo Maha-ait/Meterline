@@ -60,6 +60,19 @@ test("calculator, retention, public report, preview and contact privacy", async 
   expect(ink).toBeGreaterThan(1000);
   await expect(page.getByText(/Public estimate/)).toHaveCount(0);
   await page.locator('input[name="email"]').fill("local@example.org");
+  await page.getByRole("button", { name: "Email report", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Report saved");
+  expect(
+    (await (await page.request.get("/api/account")).json()).email,
+  ).toBeNull();
+  expect(
+    (
+      await request.post("/api/email-report", {
+        data: { id, email: "local@example.org", alerts: true },
+      })
+    ).status(),
+  ).toBe(400);
+  await page.getByRole("button", { name: "Sign in for price alerts" }).click();
   const challenge = page.waitForResponse((r) => r.url().endsWith("/api/login"));
   await page.getByText("Continue with email").click();
   const auth = await (await challenge).json();
@@ -76,7 +89,7 @@ test("calculator, retention, public report, preview and contact privacy", async 
     ).status(),
   ).toBe(400);
   await page.locator('input[name="company"]').fill("Test Private Co");
-  await page.getByText("Email me when savings change").click();
+  await page.getByText("Email me when prices drop or savings change").click();
   await page.getByRole("button", { name: "Save and email report" }).click();
   await expect(page.getByRole("status")).toContainText("Report saved");
   expect(
@@ -150,10 +163,12 @@ test("server rejects extra fields and bounds intake", async ({ request }) => {
 test("concurrent intake requests respect the shared IP quota", async ({
   request,
 }) => {
+  // Repeated runs share a database. Give each run its own quota bucket.
+  const ip = "192.0.2." + (42 + test.info().repeatEachIndex);
   const responses = await Promise.all(
     Array.from({ length: 9 }, () =>
       request.post("/api/intake", {
-        headers: { "X-Forwarded-For": "192.0.2.42" },
+        headers: { "X-Forwarded-For": ip },
         data: { text: "Support chatbot with daily requests" },
       }),
     ),

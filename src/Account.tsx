@@ -20,8 +20,14 @@ function useAccount() {
   }, []);
   return { user, error, reload };
 }
-function Login({ onSuccess }: { onSuccess: () => Promise<void> }) {
-  const [email, setEmail] = useState("");
+function Login({
+  onSuccess,
+  initialEmail = "",
+}: {
+  onSuccess: () => Promise<void>;
+  initialEmail?: string;
+}) {
+  const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState("");
   const [challenge, set] = useState<{ id: string; local: boolean }>();
   const [pending, wait] = useState(false);
@@ -125,6 +131,8 @@ function Preferences({
   reload: () => Promise<void>;
 }) {
   const saved = user.reports.find((r) => r.id === data.id);
+  const [guestEmail, setGuestEmail] = useState("");
+  const [signIn, setSignIn] = useState(false);
   const [band, choose] = useState("");
   const [pending, wait] = useState(false);
   const [message, show] = useState("");
@@ -133,32 +141,59 @@ function Preferences({
     wait(true);
     const f = new FormData(e.currentTarget);
     try {
-      const response = await api<{ sent: boolean; local: boolean }>("save", {
-        id: data.id,
-        company: f.get("company"),
-        role: f.get("role"),
-        band,
-        alerts: f.has("alerts"),
-        call: f.has("call"),
-        emailCopy: true,
-      });
+      const response = await api<{ sent: boolean; local: boolean }>(
+        user.email ? "save" : "email-report",
+        {
+          id: data.id,
+          company: f.get("company"),
+          role: f.get("role"),
+          band,
+          call: f.has("call"),
+          ...(user.email
+            ? { alerts: f.has("alerts"), emailCopy: true }
+            : { email: guestEmail.trim() }),
+        },
+      );
       show(
         !response.sent
-          ? "Saved. Email delivery failed. Use Copy link above."
+          ? "Email delivery failed. Use Copy link above or try again later."
           : response.local
             ? "Report saved and delivered to the local test inbox."
             : "Report saved and email queued.",
       );
-      await reload();
+      if (user.email) await reload();
     } catch (err) {
       show((err as Error).message);
     } finally {
       wait(false);
     }
   }
+  if (!user.email && signIn)
+    return (
+      <>
+        <Login initialEmail={guestEmail} onSuccess={reload} />
+        <button onClick={() => setSignIn(false)}>Back to guest email</button>
+      </>
+    );
   return (
     <form onSubmit={submit}>
-      <p className="fine">{user.email}</p>
+      {user.email ? (
+        <p className="fine">{user.email}</p>
+      ) : (
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            maxLength={254}
+            placeholder="you@company.com"
+            value={guestEmail}
+            onChange={(e) => setGuestEmail(e.target.value)}
+          />
+        </label>
+      )}
       <details>
         <summary>Company details (optional)</summary>
         <label>
@@ -186,19 +221,40 @@ function Preferences({
           Request a call from Meterline
         </label>
       )}
-      <label className="check">
-        <input name="alerts" type="checkbox" defaultChecked={!!saved?.alerts} />
-        Email me when savings change
-      </label>
+      {user.email && (
+        <label className="check">
+          <input
+            name="alerts"
+            type="checkbox"
+            defaultChecked={!!saved?.alerts}
+          />
+          Email me when prices drop or savings change
+        </label>
+      )}
       <button className="primary" disabled={pending}>
         <Mail />
         {pending
           ? "Saving…"
-          : saved
-            ? "Update and email report"
-            : "Save and email report"}
+          : !user.email
+            ? "Email report"
+            : saved
+              ? "Update and email report"
+              : "Save and email report"}
       </button>
       {message && <p role="status">{message}</p>}
+      {!user.email && (
+        <>
+          <p className="fine">No account needed for a one-time copy.</p>
+          <button
+            type="button"
+            disabled={pending}
+            className="outline"
+            onClick={() => setSignIn(true)}
+          >
+            <Bell /> Sign in for price alerts
+          </button>
+        </>
+      )}
     </form>
   );
 }
@@ -227,15 +283,13 @@ export function Contact({ data }: { data: Snapshot }) {
       {data.snapshot.savings < 50 && (
         <p className="fine">
           Potential savings are under $50 per month. Switching may cost more
-          than it saves.
+          than it saves. Get an alert if prices drop for your models.
         </p>
       )}
       {error || !user ? (
         <p>{error || "Loading…"}</p>
-      ) : user.email ? (
-        <Preferences data={data} user={user} reload={reload} />
       ) : (
-        <Login onSuccess={reload} />
+        <Preferences data={data} user={user} reload={reload} />
       )}
     </section>
   );
@@ -327,8 +381,10 @@ export function Saved() {
         </div>
         {user && !user.email && (
           <section className="panel padded">
-            <h2>Sign in</h2>
-            <Login onSuccess={reload} />
+            <details>
+              <summary>Sign in to access saved reports</summary>
+              <Login onSuccess={reload} />
+            </details>
           </section>
         )}
         {error && <p role="alert">{error}</p>}

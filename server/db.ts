@@ -20,6 +20,7 @@ export async function migrate() {
  CREATE TABLE IF NOT EXISTS sessions(token text PRIMARY KEY,email text REFERENCES accounts(email) NOT NULL,expires timestamptz NOT NULL DEFAULT now()+interval '30 days');
  CREATE TABLE IF NOT EXISTS saved(email text REFERENCES accounts(email), report_id uuid REFERENCES reports(id),alerts boolean NOT NULL,version text NOT NULL,last_savings double precision NOT NULL,created_at timestamptz DEFAULT now(),next_attempt timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(email,report_id));
  CREATE INDEX IF NOT EXISTS pending_alerts ON saved(next_attempt) WHERE alerts;
+ ALTER TABLE saved ADD COLUMN IF NOT EXISTS last_rates jsonb;
  COMMIT;`);
 }
 export async function reserve(

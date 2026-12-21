@@ -165,18 +165,35 @@ const prefs = z.strictObject({
   call: z.boolean().optional(),
   emailCopy: z.boolean().optional(),
 });
-accounts.post("/save", async (req, res) => {
-  const email = await user(req);
+const guest = prefs
+  .omit({ alerts: true, emailCopy: true })
+  .extend({ email: z.email().max(254) });
+// Anonymous delivery never signs anyone in or starts a recurring subscription.
+accounts.post(["/save", "/email-report"], async (req, res) => {
+  const anonymous = req.path === "/email-report";
+  const recipient = anonymous ? guest.safeParse(req.body) : undefined;
+  if (recipient && !recipient.success)
+    return res
+      .status(400)
+      .json({ error: "Check your email address and report details." });
+  const email = recipient?.success
+    ? recipient.data.email.toLowerCase()
+    : await user(req);
   if (!email)
     return res.status(401).json({ error: "Sign in again to save the report." });
-  const input = prefs.safeParse(req.body);
+  const input = recipient?.success
+    ? {
+        success: true as const,
+        data: { ...recipient.data, alerts: false, emailCopy: true },
+      }
+    : prefs.safeParse(req.body);
   if (!input.success)
     return res.status(400).json({ error: "Check your report details." });
   const { id, alerts, company, role, band, call, emailCopy } = input.data;
   const snapshot = await find(id);
   if (!snapshot) return res.sendStatus(404);
   if (
-    !(await reserve("saves", email, 40)) ||
+    (!anonymous && !(await reserve("saves", email, 40))) ||
     (emailCopy &&
       (!(await reserve("contacts", req.ip || "unknown", 5)) ||
         !(await reserve("email", email, 5, 86400))))
@@ -184,11 +201,19 @@ accounts.post("/save", async (req, res) => {
     return res
       .status(429)
       .json({ error: "Save limit reached. Please try later." });
-  await db.query(
-    `INSERT INTO saved(email,report_id,alerts,version,last_savings) VALUES($1,$2,$3,$4,$5)
+  if (!anonymous)
+    await db.query(
+      `INSERT INTO saved(email,report_id,alerts,version,last_savings,last_rates) VALUES($1,$2,$3,$4,$5,$6)
  ON CONFLICT(email,report_id) DO UPDATE SET alerts=excluded.alerts`,
-    [email, id, alerts, "unverified", snapshot.savings],
-  );
+      [
+        email,
+        id,
+        alerts,
+        "unverified",
+        snapshot.savings,
+        JSON.stringify(stackRates(snapshot)),
+      ],
+    );
   if (!emailCopy) return res.json({ ok: true });
   const contact = await db.query(
     "INSERT INTO contacts(report_id,email,company,role,band,alerts,wants_call) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",
@@ -201,9 +226,10 @@ accounts.post("/save", async (req, res) => {
       origin.origin +
       "/r/" +
       id +
-      "\nAnyone with this link can see the workload estimates. Manage alerts at " +
-      origin.origin +
-      "/saved",
+      "\nAnyone with this link can see the workload estimates." +
+      (anonymous
+        ? "\nThis is a one-time copy. If you did not request it, you can ignore this message."
+        : "\nManage alerts at " + origin.origin + "/saved"),
   );
   if (sent)
     await db.query("UPDATE contacts SET delivered_at=now() WHERE id=$1", [
@@ -214,6 +240,36 @@ accounts.post("/save", async (req, res) => {
 export function recalculate(snapshot: Report) {
   const parsed = workloads.safeParse(snapshot.rows.map((r) => r.line));
   return parsed.success ? report(parsed.data) : null;
+}
+export function stackRates(snapshot: Report) {
+  return Object.fromEntries(
+    snapshot.rows.map(({ original: m }) => [
+      m.name,
+      {
+        input: m.input,
+        output: m.output,
+        read: m.read,
+        write: m.write,
+      },
+    ]),
+  );
+}
+export function cheaperModels(
+  before: ReturnType<typeof stackRates>,
+  after: ReturnType<typeof stackRates>,
+) {
+  return Object.keys(after).filter((name) => {
+    const prior = before[name],
+      current = after[name];
+    return (
+      prior &&
+      (["input", "output", "read", "write"] as const).some((key) => {
+        const oldRate = prior[key],
+          newRate = current[key];
+        return newRate !== null && oldRate !== null && newRate < oldRate;
+      })
+    );
+  });
 }
 export async function refreshAlerts() {
   const client = await db.connect();
@@ -228,12 +284,22 @@ export async function refreshAlerts() {
     if (row) {
       const next = recalculate(row.snapshot);
       let success = true;
-      if (next && money(next.savings) !== money(row.last_savings)) {
+      const rates = next ? stackRates(next) : null;
+      const drops = rates
+        ? cheaperModels(row.last_rates ?? stackRates(row.snapshot), rates)
+        : [];
+      const changed = next && money(next.savings) !== money(row.last_savings);
+      if (next && (changed || drops.length)) {
         const message =
-          "Your estimated monthly savings changed from " +
-          money(row.last_savings) +
-          " to " +
-          money(next.savings) +
+          (drops.length
+            ? "Prices dropped for " + drops.join(", ") + ".\n"
+            : "") +
+          (changed
+            ? "Your estimated monthly savings changed from " +
+              money(row.last_savings) +
+              " to " +
+              money(next.savings)
+            : "Your estimated monthly savings remain " + money(next.savings)) +
           ".\nOriginal report: " +
           origin.origin +
           "/r/" +
@@ -250,12 +316,13 @@ export async function refreshAlerts() {
       }
       if (success)
         await client.query(
-          "UPDATE saved SET version=$1,last_savings=$2 WHERE email=$3 AND report_id=$4",
+          "UPDATE saved SET version=$1,last_savings=$2,last_rates=$5 WHERE email=$3 AND report_id=$4",
           [
             version,
             next?.savings ?? row.last_savings,
             row.email,
             row.report_id,
+            JSON.stringify(rates),
           ],
         );
       else
